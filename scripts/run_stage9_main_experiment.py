@@ -237,6 +237,13 @@ def run_stage9_main_experiment():
     print(f"\n[Artifacts] Table 2 saved to: {tables_dir / 'table2_main_experiment_results.csv'}")
 
     # 5. Generate Figures (Scientific Plots)
+    from matplotlib.ticker import FuncFormatter
+
+    def _fmt_comma(val: float, decimals: int = 4) -> str:
+        return f"{val:.{decimals}f}".replace(".", ",")
+
+    comma_axis_fmt = FuncFormatter(lambda x, pos: f"{x:.1f}".replace(".", ","))
+
     figures_dir = ROOT_DIR / "reports" / "figures"
     figures_dir.mkdir(parents=True, exist_ok=True)
 
@@ -250,15 +257,17 @@ def run_stage9_main_experiment():
     prob_true_xgb, prob_pred_xgb = calibration_curve(y_test, xgb_prob, n_bins=10, strategy="uniform")
     prob_true_iso, prob_pred_iso = calibration_curve(y_test, xgb_iso_prob, n_bins=10, strategy="uniform")
 
-    ax.plot(prob_pred_lr, prob_true_lr, "s-", color="#1f77b4", label=f"Логистическая регрессия (Brier = {m_lr['brier_score']:.4f})")
-    ax.plot(prob_pred_xgb, prob_true_xgb, "^-", color="#ff7f0e", label=f"XGBoost (исходная, Brier = {m_xgb['brier_score']:.4f})")
-    ax.plot(prob_pred_iso, prob_true_iso, "o-", color="#2ca02c", label=f"XGBoost (изотоническая, Brier = {m_xgb_iso['brier_score']:.4f})")
+    ax.plot(prob_pred_lr, prob_true_lr, "s-", color="#1f77b4", label=f"Логистическая регрессия (Brier = {_fmt_comma(m_lr['brier_score'])})")
+    ax.plot(prob_pred_xgb, prob_true_xgb, "^-", color="#ff7f0e", label=f"XGBoost (исходная, Brier = {_fmt_comma(m_xgb['brier_score'])})")
+    ax.plot(prob_pred_iso, prob_true_iso, "o-", color="#2ca02c", label=f"XGBoost (изотоническая, Brier = {_fmt_comma(m_xgb_iso['brier_score'])})")
 
     ax.set_xlabel("Средняя прогнозируемая вероятность", fontsize=11)
     ax.set_ylabel("Фактическая доля ошибок", fontsize=11)
     ax.legend(loc="upper left", frameon=True)
-    ax.set_xlim([0, 1])
-    ax.set_ylim([0, 1])
+    ax.set_xlim([-0.02, 1.02])
+    ax.set_ylim([-0.02, 1.02])
+    ax.xaxis.set_major_formatter(comma_axis_fmt)
+    ax.yaxis.set_major_formatter(comma_axis_fmt)
     plt.tight_layout()
     fig1_path = figures_dir / "figure1_calibration_diagram.png"
     fig.savefig(fig1_path)
@@ -273,26 +282,30 @@ def run_stage9_main_experiment():
     fpr_xgb, tpr_xgb, _ = roc_curve(y_test, xgb_prob)
 
     ax1.plot([0, 1], [0, 1], "k--", alpha=0.6)
-    ax1.plot(fpr_lr, tpr_lr, color="#1f77b4", label=f"Логистическая регрессия (AUC = {m_lr['roc_auc']:.4f})")
-    ax1.plot(fpr_xgb, tpr_xgb, color="#d62728", lw=2, label=f"XGBoost (AUC = {m_xgb['roc_auc']:.4f})")
+    ax1.plot(fpr_lr, tpr_lr, color="#1f77b4", label=f"Логистическая регрессия (AUC = {_fmt_comma(m_lr['roc_auc'])})")
+    ax1.plot(fpr_xgb, tpr_xgb, color="#d62728", lw=2, label=f"XGBoost (AUC = {_fmt_comma(m_xgb['roc_auc'])})")
     ax1.set_xlabel("Доля ложноположительных (FPR)", fontsize=11)
     ax1.set_ylabel("Полнота (TPR)", fontsize=11)
     ax1.set_title("ROC-кривые", fontsize=12, fontweight="bold")
     ax1.legend(loc="lower right", frameon=True)
+    ax1.xaxis.set_major_formatter(comma_axis_fmt)
+    ax1.yaxis.set_major_formatter(comma_axis_fmt)
 
     # PR Curves
     prec_lr, rec_lr, _ = precision_recall_curve(y_test, lr_prob)
     prec_xgb, rec_xgb, _ = precision_recall_curve(y_test, xgb_prob)
     baseline_rate = y_test.mean()
-    baseline_pct = f"{baseline_rate * 100:.1f}".replace(".", ",")
+    baseline_pct = _fmt_comma(baseline_rate * 100, 1)
 
     ax2.plot([0, 1], [baseline_rate, baseline_rate], "k--", label=f"Случайный прогноз ({baseline_pct} %)", alpha=0.6)
-    ax2.plot(rec_lr, prec_lr, color="#1f77b4", label=f"Логистическая регрессия (PR-AUC = {m_lr['pr_auc']:.4f})")
-    ax2.plot(rec_xgb, prec_xgb, color="#d62728", lw=2, label=f"XGBoost (PR-AUC = {m_xgb['pr_auc']:.4f})")
+    ax2.plot(rec_lr, prec_lr, color="#1f77b4", label=f"Логистическая регрессия (PR-AUC = {_fmt_comma(m_lr['pr_auc'])})")
+    ax2.plot(rec_xgb, prec_xgb, color="#d62728", lw=2, label=f"XGBoost (PR-AUC = {_fmt_comma(m_xgb['pr_auc'])})")
     ax2.set_xlabel("Полнота (Recall)", fontsize=11)
     ax2.set_ylabel("Точность (Precision)", fontsize=11)
     ax2.set_title("PR-кривые", fontsize=12, fontweight="bold")
     ax2.legend(loc="upper right", frameon=True)
+    ax2.xaxis.set_major_formatter(comma_axis_fmt)
+    ax2.yaxis.set_major_formatter(comma_axis_fmt)
 
     plt.tight_layout()
     fig2_path = figures_dir / "figure2_roc_pr_curves.png"

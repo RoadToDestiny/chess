@@ -65,7 +65,7 @@ ax1.set_xlim(0, max(f_scores_b) * 1.08)
 # Add value labels at end of bars
 for bar in bars_b:
     w = bar.get_width()
-    ax1.text(w + 0.5, bar.get_y() + bar.get_height() / 2, f"{w:.1f}", va="center", ha="left", fontsize=9, color="#222")
+    ax1.text(w + 0.5, bar.get_y() + bar.get_height() / 2, f"{w:.1f}".replace(".", ","), va="center", ha="left", fontsize=9, color="#222")
 
 # Panel B: Variant C (18 features with clock)
 f_names_c = [x[0] for x in sorted_c][::-1]
@@ -83,7 +83,7 @@ ax2.set_xlim(0, max(f_scores_c) * 1.08)
 
 for bar in bars_c:
     w = bar.get_width()
-    ax2.text(w + 0.5, bar.get_y() + bar.get_height() / 2, f"{w:.1f}", va="center", ha="left", fontsize=9, color="#222")
+    ax2.text(w + 0.5, bar.get_y() + bar.get_height() / 2, f"{w:.1f}".replace(".", ","), va="center", ha="left", fontsize=9, color="#222")
 
 # Add small legend for panel B colors
 from matplotlib.patches import Patch
