@@ -14,14 +14,16 @@ figures_dir.mkdir(parents=True, exist_ok=True)
 train_df = pd.read_csv(ROOT_DIR / "data" / "splits" / "train.csv")
 val_df = pd.read_csv(ROOT_DIR / "data" / "splits" / "val.csv")
 
+spec = FeatureSpec()
+
 # 1. Load Variant B from artifacts/models/model.json
+feat_b = spec.variant_b_features
 booster_b = xgb.Booster()
 booster_b.load_model(str(ROOT_DIR / "artifacts" / "models" / "model.json"))
 gain_b = booster_b.get_score(importance_type="gain")
-sorted_b = sorted(gain_b.items(), key=lambda x: x[1], reverse=True)
+sorted_b = sorted([(f, gain_b.get(f, 0.0)) for f in feat_b], key=lambda x: x[1], reverse=True)
 
 # 2. Train Variant C (18 features with dynamic clock)
-spec = FeatureSpec()
 feat_c = spec.variant_c_features
 X_train_c = train_df[feat_c].astype(np.float32)
 y_train = train_df["is_error"].values
@@ -44,7 +46,7 @@ clf_c = xgb.XGBClassifier(
 clf_c.fit(X_train_c, y_train, eval_set=[(X_val_c, y_val)], verbose=False)
 booster_c = clf_c.get_booster()
 gain_c = booster_c.get_score(importance_type="gain")
-sorted_c = sorted(gain_c.items(), key=lambda x: x[1], reverse=True)
+sorted_c = sorted([(f, gain_c.get(f, 0.0)) for f in feat_c], key=lambda x: x[1], reverse=True)
 
 # 3. Create Paired 2-Panel Figure
 plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
@@ -55,10 +57,11 @@ f_names_b = [x[0] for x in sorted_b][::-1]
 f_scores_b = [x[1] for x in sorted_b][::-1]
 y_pos_b = np.arange(len(f_names_b))
 
-bars_b = ax1.barh(y_pos_b, f_scores_b, color="#2b5c8f", align="center", alpha=0.9)
+colors_b = ["#d95f02" if "clock" in name or "time" in name else "#2b5c8f" for name in f_names_b]
+bars_b = ax1.barh(y_pos_b, f_scores_b, color=colors_b, align="center", alpha=0.9)
 ax1.set_yticks(y_pos_b)
 ax1.set_yticklabels(f_names_b, fontsize=10)
-ax1.set_xlabel("Средний прирост точности (Gain)", fontsize=11)
+ax1.set_xlabel("Важность признака (средний Gain)", fontsize=11)
 ax1.set_title("(а) Основная модель (Вариант Б, 16 признаков)", fontsize=12, fontweight="bold")
 ax1.set_xlim(0, max(f_scores_b) * 1.08)
 
@@ -77,7 +80,7 @@ colors_c = ["#d95f02" if "clock" in name or "time" in name else "#2b5c8f" for na
 bars_c = ax2.barh(y_pos_c, f_scores_c, color=colors_c, align="center", alpha=0.9)
 ax2.set_yticks(y_pos_c)
 ax2.set_yticklabels(f_names_c, fontsize=10)
-ax2.set_xlabel("Средний прирост точности (Gain)", fontsize=11)
+ax2.set_xlabel("Важность признака (средний Gain)", fontsize=11)
 ax2.set_title("(б) Расширенная модель (Вариант В, 18 признаков с часами)", fontsize=12, fontweight="bold")
 ax2.set_xlim(0, max(f_scores_c) * 1.08)
 

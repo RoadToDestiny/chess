@@ -60,7 +60,7 @@ assert "Figure 1:" not in stage9_src and "Figure 2:" not in stage9_src and "Figu
 assert "Средняя прогнозируемая вероятность" in stage9_src and "Фактическая доля ошибок" in stage9_src, "Figure 1 labels not localized"
 assert "ROC-кривые" in stage9_src and "PR-кривые" in stage9_src, "Figure 2 panel titles not localized"
 assert "(а) Основная модель" in fig3_src and "(б) Расширенная модель" in fig3_src, "Figure 3 Cyrillic (а)/(б) titles missing"
-assert "Средний прирост точности (Gain)" in fig3_src, "Figure 3 X-axis label not localized"
+assert "Важность признака (средний Gain)" in fig3_src, "Figure 3 X-axis label not localized"
 assert "FuncFormatter" in stage9_src and '.replace(".", ",")' in fig3_src, "Comma decimal formatter missing"
 
 for fig_name in [
@@ -124,14 +124,19 @@ assert round(base_rate * 100, 2) == t1_test_rate, "Baseline blunder rate mismatc
 print("\n" + "=" * 80)
 print("AUDIT: РИСУНОК 3 — ВАЖНОСТЬ ПРИЗНАКОВ GAIN (figure3_feature_importance.png)")
 print("=" * 80)
+spec = FeatureSpec()
+feat_b = spec.variant_b_features
+feat_c = spec.variant_c_features
+assert len(feat_b) == 16 and len(feat_c) == 18, "Feature count mismatch"
+assert "gain_b.get(f, 0.0)" in fig3_src and "gain_c.get(f, 0.0)" in fig3_src, "Figure 3 must include zero-gain features"
+
 gain_b = clf_b.get_booster().get_score(importance_type="gain")
-sorted_b = sorted(gain_b.items(), key=lambda x: x[1], reverse=True)
-print("Панель (а) Основная модель (Вариант Б, 16 признаков) — Топ-5:")
+sorted_b = sorted([(f, gain_b.get(f, 0.0)) for f in feat_b], key=lambda x: x[1], reverse=True)
+zero_b = [f for f, s in sorted_b if s == 0.0]
+print(f"Панель (а) Основная модель (Вариант Б, {len(sorted_b)} признаков; Gain=0,0: {zero_b}) — Топ-5:")
 for i, (name, score) in enumerate(sorted_b[:5], 1):
     print(f"  {i}. {name:<22}: Gain = {fmt_comma(score, 2)} (на столбце: {fmt_comma(score, 1)})")
 
-spec = FeatureSpec()
-feat_c = spec.variant_c_features
 clf_c = xgb.XGBClassifier(
     n_estimators=300, max_depth=4, learning_rate=0.05, subsample=0.8, colsample_bytree=0.8,
     scale_pos_weight=1.0, eval_metric="logloss", early_stopping_rounds=30, random_state=42,
@@ -144,8 +149,9 @@ clf_c.fit(
     verbose=False,
 )
 gain_c = clf_c.get_booster().get_score(importance_type="gain")
-sorted_c = sorted(gain_c.items(), key=lambda x: x[1], reverse=True)
-print("\nПанель (б) Расширенная модель (Вариант В, 18 признаков с часами) — Топ-5:")
+sorted_c = sorted([(f, gain_c.get(f, 0.0)) for f in feat_c], key=lambda x: x[1], reverse=True)
+zero_c = [f for f, s in sorted_c if s == 0.0]
+print(f"\nПанель (б) Расширенная модель (Вариант В, {len(sorted_c)} признаков с часами; Gain=0,0: {zero_c}) — Топ-5:")
 for i, (name, score) in enumerate(sorted_c[:5], 1):
     print(f"  {i}. {name:<22}: Gain = {fmt_comma(score, 2)} (на столбце: {fmt_comma(score, 1)})")
 
