@@ -58,8 +58,8 @@ y_pos_b = np.arange(len(f_names_b))
 bars_b = ax1.barh(y_pos_b, f_scores_b, color="#2b5c8f", align="center", alpha=0.9)
 ax1.set_yticks(y_pos_b)
 ax1.set_yticklabels(f_names_b, fontsize=10)
-ax1.set_xlabel("Average Gain per Split (XGBoost)", fontsize=11)
-ax1.set_title("(a) Основная модель (Вариант Б, 16 признаков)", fontsize=12, fontweight="bold")
+ax1.set_xlabel("Средний прирост точности (Gain)", fontsize=11)
+ax1.set_title("(а) Основная модель (Вариант Б, 16 признаков)", fontsize=12, fontweight="bold")
 ax1.set_xlim(0, max(f_scores_b) * 1.08)
 
 # Add value labels at end of bars
@@ -77,8 +77,8 @@ colors_c = ["#d95f02" if "clock" in name or "time" in name else "#2b5c8f" for na
 bars_c = ax2.barh(y_pos_c, f_scores_c, color=colors_c, align="center", alpha=0.9)
 ax2.set_yticks(y_pos_c)
 ax2.set_yticklabels(f_names_c, fontsize=10)
-ax2.set_xlabel("Average Gain per Split (XGBoost)", fontsize=11)
-ax2.set_title("(b) Расширенная модель (Вариант В, 18 признаков с часами)", fontsize=12, fontweight="bold")
+ax2.set_xlabel("Средний прирост точности (Gain)", fontsize=11)
+ax2.set_title("(б) Расширенная модель (Вариант В, 18 признаков с часами)", fontsize=12, fontweight="bold")
 ax2.set_xlim(0, max(f_scores_c) * 1.08)
 
 for bar in bars_c:
@@ -93,7 +93,6 @@ legend_elements = [
 ]
 ax2.legend(handles=legend_elements, loc="lower right", frameon=True, fontsize=9)
 
-plt.suptitle("Figure 3: Feature Importance Hierarchy by Average Gain (XGBoost)", fontsize=14, fontweight="bold", y=0.98)
 plt.tight_layout()
 
 # Save backup first
